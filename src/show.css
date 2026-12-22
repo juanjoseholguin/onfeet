@@ -33,3 +33,5 @@
 @media(prefers-reduced-motion:reduce){.wall .scene{transition:none}}
 .wall{background:#5d4f55 url(/tex/wall.webp) center/cover}
 @media(max-width:860px){.wall .scene{gap:74px 30px;padding:120px 26px 110px}.perch i::after{height:60px}.turnto{bottom:80px}.take{bottom:146px}.wall.near .scene{min-height:calc(100svh - 72px)}}
+/* the wall keeps going past the last shelf when the camera walks up to it */
+.wall .scene{background:none}.wall .scene::before{content:"";position:absolute;inset:-45%;z-index:-1;background:linear-gradient(105deg,#2a1d2408,#1c121acc),url(/tex/wall.webp) center/cover}.wall .scene{z-index:0}
