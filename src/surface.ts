@@ -1,0 +1,22 @@
+import * as THREE from 'three'
+// Real materials drawn in code: every one starts as a height map, and the height map becomes light and shade.
+const hash = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s) }, mod = (a: number, n: number) => ((a % n) + n) % n
+/** value noise that repeats every n cells */
+export const noise = (x: number, y: number, n: number) => { const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b), h = (p: number, q: number) => hash(mod(p, n), mod(q, n)); return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v }
+export function relief(S: number, f: (u: number, v: number) => number, k: number, tone: (h: number) => number) {
+  const h = new Float32Array(S * S); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) h[y * S + x] = f(x / S, y / S)
+  const n = new Uint8Array(S * S * 4), c = new Uint8Array(S * S * 4), at = (x: number, y: number) => h[mod(y, S) * S + mod(x, S)]
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = (y * S + x) * 4, dx = (at(x - 1, y) - at(x + 1, y)) * k, dy = (at(x, y - 1) - at(x, y + 1)) * k, l = Math.hypot(dx, dy, 1), t = tone(h[y * S + x]) * 255; n[i] = (dx / l * .5 + .5) * 255; n[i + 1] = (dy / l * .5 + .5) * 255; n[i + 2] = (1 / l * .5 + .5) * 255; c[i] = c[i + 1] = c[i + 2] = t; n[i + 3] = c[i + 3] = 255 }
+  const T = (d: Uint8Array, srgb: boolean) => { const t = new THREE.DataTexture(d, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 12; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t }; return { normal: T(n, false), map: T(c, true) }
+}
+/** knitted yarn: rows of V stitches, with fibres and little open holes in a pattern */
+export const knit = () => relief(1024, (u, v) => { const N = 26, M = 34, y = v * M, x = u * N, r = Math.floor(y), c = Math.floor(x), fy = y - r, fx = x - c, side = fx < .5 ? 0 : 1, a = side ? 1 - fx : fx, cx = .13 + .24 * fy, d = (a - cx) / .165, hole = (r % 4 === 0 && (c + (r % 8 ? 2 : 0)) % 4 === 0) ? .55 : 0; let h = Math.sqrt(Math.max(0, 1 - d * d)) * (.62 + .38 * Math.sin(fy * Math.PI)); const ply = Math.sin((a * 5 + fy * 2.2 + side) * 9) * .09; h = h * (1 + ply) + noise(u * 256, v * 256, 256) * .1; return Math.max(0, h * (1 - hole * (1 - Math.abs(fx - .5)))) }, 5.2, h => .74 + .26 * Math.min(1, h * 1.3))
+/** full grain leather: irregular pebbles with pores */
+export const leather = () => relief(512, (u, v) => { let a = 9, b = 9; const N = 34, x = u * N, y = v * N, i = Math.floor(x), j = Math.floor(y); for (let p = -1; p <= 1; p++) for (let q = -1; q <= 1; q++) { const k = mod(i + p, N), m = mod(j + q, N), dx = i + p + .15 + hash(k, m) * .7 - x, dy = j + q + .15 + hash(m + 40, k) * .7 - y, d = Math.hypot(dx, dy); if (d < a) { b = a; a = d } else if (d < b) b = d } return Math.min(1, (b - a) * 2.4) * .7 + noise(u * 128, v * 128, 128) * .16 + noise(u * 9, v * 9, 9) * .5 }, 1.5, h => .9 + .1 * Math.min(1, h))
+/** round braid for the laces, seen flat */
+export const braid = () => relief(256, (u, v) => { const N = 6, a = u * N, b = v * 8, p = mod(a + b, 1), q = mod(a - b, 1), over = (Math.floor(a + b) + Math.floor(a - b)) % 2 === 0, s = over ? p : q, w = Math.sqrt(Math.max(0, 1 - Math.pow((s - .5) / .5, 2))); return w * .85 + .12 * Math.sin((over ? q : p) * 44) * w + noise(u * 96, v * 96, 96) * .1 }, 3, h => .7 + .3 * Math.min(1, h * 1.1))
+/** photo studio: big soft boxes, plus two neon tubes that only show up in reflections */
+export function studio(R: THREE.WebGLRenderer) {
+  const s = new THREE.Scene(); s.background = new THREE.Color('#8e9298'); const b = (c: string, k: number, x: number, y: number, z: number, w: number, h: number) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m) }
+  b('#ffffff', 9, -6, 7, 5, 7, 4); b('#ffffff', 6, 7, 3, 3, 2.2, 8); b('#ffffff', 5, 0, 9, -3, 12, 3); b('#f3f6ff', 3, -9, 1, -3, 3, 8); b('#c6ff00', 10, 5, -3, 6, 7, .35); b('#ff5fa2', 7, -6, -2.5, 5, 5, .3); b('#23262a', 1, 0, -9, 0, 20, 20); const t = new THREE.PMREMGenerator(R).fromScene(s, .015).texture; return t
+}

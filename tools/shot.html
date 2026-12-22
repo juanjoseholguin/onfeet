@@ -1,0 +1,7 @@
+<!doctype html><script type="module">
+import * as THREE from 'three'; import { shoe, WAYS } from '/src/three.ts'; import { studio } from '/src/surface.ts'
+const c = document.createElement('canvas'), R = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setSize(1000, 760, false); R.toneMapping = THREE.NeutralToneMapping
+const env = studio(R)
+window.shot = async (id, a, tilt) => { const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1000 / 760, .1, 60); s.environment = env; s.environmentIntensity = .55; const k = new THREE.DirectionalLight('#fff', 2.1), b = new THREE.DirectionalLight('#dfe8ff', 1.1); k.position.set(-2, 4, 3); b.position.set(3, 1.5, -3); s.add(k, b); const x = await shoe(WAYS[id]); x.o.rotation.set(tilt, a, 0); s.add(x.o); cam.position.set(0, .7, 5.4); cam.lookAt(0, .02, 0); R.render(s, cam); return c.toDataURL('image/png') }
+window.ways = Object.keys(WAYS)
+</script>

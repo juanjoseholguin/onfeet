@@ -1,0 +1,11 @@
+node_modules
+dist
+.vercel
+.env*
+*.log
+.files
+.src-original
+base
+patch2.mjs
+check.mjs
+scripts

@@ -1,0 +1,11 @@
+import { useEffect, useRef, useState } from 'react'
+import { advice, avg, full, pic, sz, type Review, type Shoe } from './data'; import { Stars, type Me } from './ui'
+export const SIZES = Array.from({ length: 19 }, (_, i) => 5 + i / 2)
+/** The feed: everybody's pairs. A tap on the photo opens the shoe. */
+export function Feed({ all, go, likes, like, write }: { all: Shoe[]; go: (id: string) => void; likes: string[]; like: (id: string) => void; write: () => void }) {
+  const [b, setB] = useState('Everyone'), posts = all.flatMap(s => s.reviews.filter(r => r.photo).map(r => ({ s, r }))).sort((x, y) => Number(!!y.r.mine) - Number(!!x.r.mine) || y.r.likes - x.r.likes).filter(p => b === 'Everyone' || p.s.brand === b)
+  return <section className="feed" id="feed"><header><h2>What people are wearing</h2><button className="btn neon" onClick={write}>Post your pair</button></header><div className="seg">{['Everyone', ...new Set(all.filter(s => s.reviews.some(r => r.photo)).map(s => s.brand))].map(x => <button key={x} aria-pressed={b === x} onClick={() => setB(x)}>{x}</button>)}</div><div className="fd">{posts.map(({ s, r }) => <Post2 key={r.id} {...{ s, r, go }} on={likes.includes(r.id)} like={() => like(r.id)} />)}</div></section>
+}
+function Post2({ s, r, go, on, like }: { s: Shoe; r: Review; go: (id: string) => void; on: boolean; like: () => void }) {
+  return <article className="p2"><header><i>{r.who[0].toUpperCase()}</i><b>{r.who}<small>Day {r.days} in {s.name}</small></b><Stars n={r.stars} size={16} /></header><button className="im2" onClick={() => go(s.id)} aria-label={`See ${full(s)}`}><img src={pic(r.photo!, 800)} alt={`${full(s)}, worn by ${r.who}`} loading="lazy" /><em>Bought the {sz(r.usual + r.got)}</em></button><div><button className={on ? 'like on' : 'like'} aria-pressed={on} onClick={like}><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden><path d="M12 21S3 15.500 3 8.800A4.800 4.800 0 0 1 12 6.500a4.800 4.800 0 0 1 9 2.300C21 15.500 12 21 12 21z" /></svg>{r.likes + (on ? 1 : 0)}</button><span>{r.replies.length ? `${r.replies.length} ${r.replies.length === 1 ? 'reply' : 'replies'}` : ''}</span><button className="shop2" onClick={() => go(s.id)}>Shop it, ${s.price}</button></div><p>{r.text}</p></article>
+}
